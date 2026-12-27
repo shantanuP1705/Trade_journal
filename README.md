@@ -1,5 +1,7 @@
 # TradeIQ — AI-Powered Universal Trading Journal
 
+Trade journal to record trades and learn from mistakes throughout a trader's journey.
+
 Modular monolith trading journal built with Spring Boot, React + TypeScript, and PostgreSQL (`pgvector`).
 
 ## Repository Structure
