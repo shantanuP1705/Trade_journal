@@ -1,28 +1,18 @@
-import { LogOut, User as UserIcon } from 'lucide-react'
+import { LogOut, Bell, Menu } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext'
 
-export function Navbar() {
+export function Navbar({ onMenu }: { onMenu: () => void }) {
   const { user, logout } = useAuth()
 
+  const initials = user?.name?.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
   return (
-    <header className="flex h-16 items-center justify-between border-b border-slate-800 bg-slate-900/40 px-6">
-      <div className="text-sm text-slate-400">
-        Welcome back, <span className="font-medium text-slate-100">{user?.name}</span>
-      </div>
-
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300">
-          <UserIcon className="h-3.5 w-3.5 text-emerald-400" />
-          <span>{user?.email}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => void logout()}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>Logout</span>
-        </button>
+    <header className="topbar">
+      <button type="button" className="icon-button mobile-menu" onClick={onMenu} aria-label="Open navigation"><Menu /></button>
+      <div className="topbar-title">Trading workspace</div>
+      <div className="topbar-actions">
+        <button type="button" className="icon-button" aria-label="Notifications"><Bell /></button>
+        <div className="topbar-user"><span className="sidebar-avatar">{initials || 'T'}</span><span>{user?.name}</span></div>
+        <button type="button" onClick={() => void logout()} className="icon-button" aria-label="Sign out"><LogOut /></button>
       </div>
     </header>
   )

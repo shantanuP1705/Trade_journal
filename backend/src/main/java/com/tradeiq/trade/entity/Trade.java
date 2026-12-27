@@ -87,6 +87,9 @@ public class Trade {
     @Column(length = 2000)
     private String notes;
 
+    @Column(name = "external_id", length = 160)
+    private String externalId;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -118,6 +121,32 @@ public class Trade {
         this.side = side;
         this.status = status;
         this.source = source;
+        this.volume = volume;
+        this.entryPrice = entryPrice;
+        this.exitPrice = exitPrice;
+        this.entryTime = entryTime;
+        this.exitTime = exitTime;
+        this.profit = profit;
+        this.commission = commission;
+        this.swap = swap;
+        this.notes = notes;
+    }
+
+    public void updateFromSync(
+            TradeSide side,
+            BigDecimal volume,
+            BigDecimal entryPrice,
+            BigDecimal exitPrice,
+            Instant entryTime,
+            Instant exitTime,
+            BigDecimal profit,
+            BigDecimal commission,
+            BigDecimal swap,
+            String notes
+    ) {
+        this.side = side;
+        this.status = TradeStatus.CLOSED;
+        this.source = TradeSource.MT5;
         this.volume = volume;
         this.entryPrice = entryPrice;
         this.exitPrice = exitPrice;

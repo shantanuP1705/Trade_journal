@@ -1,60 +1,50 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Wallet, LineChart, BookOpen, Bot, TrendingUp } from 'lucide-react'
+import { LayoutDashboard, Wallet, LineChart, BookOpen, Bot, TrendingUp, BarChart3, Target, Settings, CircleHelp } from 'lucide-react'
 
 const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, enabled: true },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, enabled: true },
   { to: '/accounts', label: 'Accounts', icon: Wallet, enabled: true },
   { to: '/trades', label: 'Trades', icon: LineChart, enabled: true },
-  { to: '/journal', label: 'Journal (Phase 4)', icon: BookOpen, enabled: false },
-  { to: '/ai', label: 'AI Chat (Phase 4)', icon: Bot, enabled: false },
+  { to: '/journal', label: 'Trading Journal', icon: BookOpen, enabled: false },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3, enabled: false },
+  { to: '/strategies', label: 'Strategies', icon: Target, enabled: false },
+  { to: '/ai', label: 'AI Trading Analyst', icon: Bot, enabled: false, ai: true },
 ]
 
-export function Sidebar() {
+export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
   return (
-    <aside className="flex w-64 flex-col border-r border-slate-800 bg-slate-900/70">
-      <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-          <TrendingUp className="h-5 w-5" />
-        </div>
-        <div>
-          <div className="text-base font-semibold text-white">TradeIQ</div>
-          <div className="text-[11px] text-slate-400">Phase 1 · MVP</div>
-        </div>
+    <aside className={`sidebar ${open ? 'open' : ''}`}>
+      <div className="sidebar-brand">
+        <span className="brand-mark"><TrendingUp /></span>
+        <div><strong>TradeIQ</strong><small>Trading intelligence</small></div>
       </div>
-
-      <nav className="flex-1 space-y-1 p-4">
-        {navItems.map((item) => {
+      <nav className="sidebar-nav" onClick={onClose}>
+        <p className="nav-section">WORKSPACE</p>
+        {navItems.slice(0, 3).map((item) => {
           const Icon = item.icon
-          if (!item.enabled) {
-            return (
-              <div
-                key={item.to}
-                className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600"
-              >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
-              </div>
-            )
-          }
-
           return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-emerald-500/15 text-emerald-400'
-                    : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4" />
-              <span>{item.label}</span>
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <Icon /><span>{item.label}</span>
             </NavLink>
           )
         })}
+        <p className="nav-section">INTELLIGENCE</p>
+        {navItems.slice(3).map((item) => {
+          const Icon = item.icon
+          return item.enabled ? (
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon /><span>{item.label}</span></NavLink>
+          ) : (
+            <div key={item.to} className="nav-item-disabled"><Icon /><span>{item.label}</span></div>
+          )
+        })}
+        <p className="nav-section">PREFERENCES</p>
+        <div className="nav-item-disabled"><Settings /><span>Settings</span></div>
+        <div className="nav-item-disabled"><CircleHelp /><span>Help &amp; Support</span></div>
       </nav>
+      <div className="sidebar-profile">
+        <span className="sidebar-avatar">T</span>
+        <div><strong>Trader</strong><span>Personal workspace</span></div>
+      </div>
     </aside>
   )
 }

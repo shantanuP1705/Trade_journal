@@ -1,14 +1,16 @@
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Navbar } from '@/components/layout/Navbar'
+import { useState } from 'react'
 
 export function MainLayout() {
+  const [menuOpen, setMenuOpen] = useState(false)
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
-      <Sidebar />
-      <div className="flex flex-1 flex-col">
-        <Navbar />
-        <main className="flex-1 p-6">
+    <div className="app-shell">
+      <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <div className="app-main">
+        <Navbar onMenu={() => setMenuOpen((value) => !value)} />
+        <main className="app-content">
           <Outlet />
         </main>
       </div>

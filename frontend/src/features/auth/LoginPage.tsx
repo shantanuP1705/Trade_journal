@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import axios from 'axios'
-import { TrendingUp } from 'lucide-react'
+import { BarChart3, Eye, EyeOff, LockKeyhole, Sparkles, TrendingUp } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { firebaseAuth } from '@/features/auth/firebase'
 
@@ -20,6 +20,8 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
 
   const {
     register,
@@ -63,87 +65,76 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-            <TrendingUp className="h-5 w-5" />
+    <main className="auth-shell">
+      <section className="auth-showcase">
+        <div className="auth-brand">
+          <span className="brand-mark"><TrendingUp /></span>
+          <span>TradeIQ</span>
+        </div>
+        <div className="showcase-copy">
+          <span className="eyebrow"><Sparkles /> AI-POWERED TRADING JOURNAL</span>
+          <h1>Trade smarter.<br />Track better.</h1>
+          <p>Your trading performance, journal, and AI insights in one place.</p>
+        </div>
+        <div className="preview-card">
+          <div className="preview-top">
+            <div><span>Net P&amp;L</span><strong>+$1,245.80</strong></div>
+            <span className="preview-change">+12.5%</span>
           </div>
-          <div>
-            <h1 className="text-xl font-semibold text-white">TradeIQ</h1>
-            <p className="text-xs text-slate-400">Universal AI Trading Journal</p>
+          <div className="preview-chart" aria-hidden="true">
+            <svg viewBox="0 0 520 160" preserveAspectRatio="none">
+              <defs><linearGradient id="previewFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3B82F6" stopOpacity=".28"/><stop offset="1" stopColor="#3B82F6" stopOpacity="0"/></linearGradient></defs>
+              <path d="M0 128 C65 118,82 132,130 104 S210 116,260 78 S345 92,390 51 S470 65,520 24 L520 160 L0 160 Z" fill="url(#previewFill)" />
+              <path d="M0 128 C65 118,82 132,130 104 S210 116,260 78 S345 92,390 51 S470 65,520 24" fill="none" stroke="#60A5FA" strokeWidth="3" />
+            </svg>
           </div>
         </div>
-
-        <h2 className="text-lg font-medium text-slate-100">Sign in to your journal</h2>
-        <p className="mt-1 text-sm text-slate-400">Access your trading accounts and analytics.</p>
-
-        <button
-          type="button"
-          onClick={onGoogleSignIn}
-          disabled={isGoogleSigningIn || !firebaseAuth}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <span className="font-bold text-base text-blue-400">G</span>
-          {isGoogleSigningIn ? 'Connecting to Google...' : 'Continue with Google'}
-        </button>
-        {!firebaseAuth && (
-          <p className="mt-2 text-center text-xs text-amber-300">
-            Google sign-in needs Firebase web app settings in frontend/.env.local. Restart Vite after changing it.
-          </p>
-        )}
-
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-500">
-          <div className="h-px flex-1 bg-slate-800" />
-          or sign in with email
-          <div className="h-px flex-1 bg-slate-800" />
+        <div className="feature-list">
+          <span><BarChart3 /> Performance analytics</span>
+          <span><LockKeyhole /> Smart journaling</span>
+          <span><Sparkles /> AI trading insights</span>
         </div>
+      </section>
 
-        {serverError && (
-          <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-            {serverError}
-          </div>
-        )}
+      <section className="auth-panel">
+        <div className="auth-card">
+          <h2>Welcome back</h2>
+          <p className="auth-subtitle">Sign in to continue to TradeIQ</p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Email</label>
-            <input
-              type="email"
-              {...register('email')}
-              placeholder="trader@example.com"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-            />
-            {errors.email && <p className="mt-1 text-xs text-rose-400">{errors.email.message}</p>}
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Password</label>
-            <input
-              type="password"
-              {...register('password')}
-              placeholder="••••••••"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-            />
-            {errors.password && <p className="mt-1 text-xs text-rose-400">{errors.password.message}</p>}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
-          >
-            {isSubmitting ? 'Signing in...' : 'Sign in'}
+          <button type="button" onClick={onGoogleSignIn} disabled={isGoogleSigningIn || !firebaseAuth} className="google-button">
+            <span className="google-g" aria-hidden="true">G</span>
+            {isGoogleSigningIn ? 'Connecting to Google...' : 'Continue with Google'}
           </button>
-        </form>
+          {!firebaseAuth && <p className="firebase-warning">Google sign-in is not configured. Add the Firebase web values and restart Vite.</p>}
 
-        <p className="mt-6 text-center text-sm text-slate-400">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-medium text-emerald-400 hover:text-emerald-300">
-            Create one
-          </Link>
-        </p>
-      </div>
-    </div>
+          <div className="auth-divider"><span>OR</span></div>
+          {serverError && <div className="auth-error">{serverError}</div>}
+
+          <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+            <label>Email address
+              <input type="email" {...register('email')} placeholder="trader@example.com" />
+              {errors.email && <span className="field-error">{errors.email.message}</span>}
+            </label>
+            <label>Password
+              <div className="password-field">
+                <input type={showPassword ? 'text' : 'password'} {...register('password')} placeholder="Enter your password" />
+                <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)}>
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
+              {errors.password && <span className="field-error">{errors.password.message}</span>}
+            </label>
+            <div className="auth-options">
+              <label className="checkbox-label"><input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} /><span>Remember me</span></label>
+              <Link to="/forgot-password">Forgot password?</Link>
+            </div>
+            <button type="submit" disabled={isSubmitting} className="primary-button">
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
+            </button>
+          </form>
+          <p className="auth-switch">Don&apos;t have an account? <Link to="/register">Create account</Link></p>
+        </div>
+      </section>
+    </main>
   )
 }

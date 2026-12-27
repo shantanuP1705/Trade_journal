@@ -52,6 +52,14 @@ export interface CreateAccountRequest {
   initialBalance?: number
 }
 
+export interface ConnectorRegisterResponse {
+  connectionId: number
+  token: string
+  accountId: number
+  accountLogin: string
+  server: string
+}
+
 export interface PagedResponse<T> {
   content: T[]
   page: number

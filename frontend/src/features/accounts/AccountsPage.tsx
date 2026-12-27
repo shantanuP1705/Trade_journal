@@ -1,22 +1,41 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import axios from 'axios'
 import { Plus, Trash2, Wallet } from 'lucide-react'
 import { accountService } from '@/services/accountService'
+import { connectorService } from '@/services/connectorService'
 import type { AccountPlatform } from '@/types/api'
 
 const accountSchema = z.object({
   platform: z.enum(['MT5', 'MT4', 'CTRADER', 'MANUAL', 'OTHER']),
   broker: z.string().min(1, 'Broker is required').max(120),
   accountLogin: z.string().min(1, 'Account login is required').max(64),
+  accountPassword: z.string().optional(),
   server: z.string().min(1, 'Server is required').max(120),
   currency: z
     .string()
     .regex(/^[A-Za-z]{3,16}$/, 'Currency must be 3-16 letters (e.g. USD)'),
   initialBalance: z.coerce.number().min(0, 'Balance cannot be negative').optional(),
+}).superRefine((values, context) => {
+  if (values.platform === 'MT5') {
+    if (!/^\d+$/.test(values.accountLogin)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['accountLogin'],
+        message: 'MT5 account login must contain digits only',
+      })
+    }
+    if (!values.accountPassword) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['accountPassword'],
+        message: 'MT5 account password is required',
+      })
+    }
+  }
 })
 
 type AccountFormValues = z.infer<typeof accountSchema>
@@ -26,6 +45,7 @@ const PLATFORMS: AccountPlatform[] = ['MT5', 'MT4', 'CTRADER', 'MANUAL', 'OTHER'
 export function AccountsPage() {
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState<string | null>(null)
+  const [formSuccess, setFormSuccess] = useState<string | null>(null)
 
   const { data: accounts = [], isLoading, error } = useQuery({
     queryKey: ['accounts'],
@@ -34,6 +54,7 @@ export function AccountsPage() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -42,22 +63,76 @@ export function AccountsPage() {
     defaultValues: {
       platform: 'MT5',
       currency: 'USD',
+      accountPassword: '',
       initialBalance: 0,
     },
   })
+  const selectedPlatform = useWatch({ control, name: 'platform' })
 
   const createMutation = useMutation({
-    mutationFn: accountService.createAccount,
-    onSuccess: () => {
+    mutationFn: async (values: AccountFormValues) => {
+      const { accountPassword, ...accountRequest } = values
+      const account = await accountService.createAccount(accountRequest)
+      if (account.platform !== 'MT5') return account
+
+      let registration: Awaited<ReturnType<typeof connectorService.register>> | undefined
+      try {
+        registration = await connectorService.register(account.id)
+        await connectorService.configureLocal({
+          accountId: account.id,
+          accountLogin: account.accountLogin,
+          server: account.server,
+          broker: account.broker,
+          password: accountPassword ?? '',
+          token: registration.token,
+        })
+      } catch (error) {
+        const cleanupErrors: string[] = []
+        if (registration) {
+          try {
+            await connectorService.revoke(registration.connectionId)
+          } catch {
+            cleanupErrors.push('the connector registration could not be revoked')
+          }
+        }
+        try {
+          await accountService.disconnectAccount(account.id)
+        } catch {
+          cleanupErrors.push('the saved account could not be disconnected')
+        }
+        if (cleanupErrors.length > 0) {
+          const message = error instanceof Error ? error.message : 'MT5 account setup failed'
+          throw new Error(`${message}; cleanup also failed: ${cleanupErrors.join(', ')}`)
+        }
+        throw error
+      }
+      return account
+    },
+    onSuccess: (account) => {
       setFormError(null)
-      reset({ platform: 'MT5', broker: '', accountLogin: '', server: '', currency: 'USD', initialBalance: 0 })
+      setFormSuccess(
+        account.platform === 'MT5'
+          ? 'MT5 account connected. Sync will continue in the background on this computer.'
+          : 'Trading account added.',
+      )
+      reset({
+        platform: 'MT5',
+        broker: '',
+        accountLogin: '',
+        accountPassword: '',
+        server: '',
+        currency: 'USD',
+        initialBalance: 0,
+      })
       void queryClient.invalidateQueries({ queryKey: ['accounts'] })
     },
     onError: (err) => {
+      setFormSuccess(null)
+      void queryClient.invalidateQueries({ queryKey: ['accounts'] })
       if (axios.isAxiosError(err)) {
         setFormError(err.response?.data?.error?.message ?? 'Failed to add account')
       } else {
-        setFormError('Failed to add account')
+        setFormError(err instanceof Error ? err.message : 'Failed to add account')
       }
     },
   })
@@ -71,6 +146,7 @@ export function AccountsPage() {
 
   const onSubmit = (values: AccountFormValues) => {
     setFormError(null)
+    setFormSuccess(null)
     createMutation.mutate(values)
   }
 
@@ -79,7 +155,7 @@ export function AccountsPage() {
       <div>
         <h1 className="text-2xl font-semibold text-white">Trading Accounts</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Add your broker account metadata (no broker passwords are stored in Phase 1).
+          Connect MT5 here after installing the local Windows companion once, or add another platform manually.
         </p>
       </div>
 
@@ -93,6 +169,11 @@ export function AccountsPage() {
           {formError && (
             <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
               {formError}
+            </div>
+          )}
+          {formSuccess && (
+            <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+              {formSuccess}
             </div>
           )}
 
@@ -112,7 +193,7 @@ export function AccountsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Broker</label>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Broker / Company</label>
               <input
                 type="text"
                 {...register('broker')}
@@ -134,6 +215,24 @@ export function AccountsPage() {
                 <p className="mt-1 text-xs text-rose-400">{errors.accountLogin.message}</p>
               )}
             </div>
+
+            {selectedPlatform === 'MT5' && (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-300">Broker Password</label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  {...register('accountPassword')}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                />
+                {errors.accountPassword && (
+                  <p className="mt-1 text-xs text-rose-400">{errors.accountPassword.message}</p>
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  Sent only to the local Windows companion and encrypted on this computer.
+                </p>
+              </div>
+            )}
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">Server</label>
@@ -179,7 +278,11 @@ export function AccountsPage() {
               disabled={createMutation.isPending}
               className="mt-2 w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
             >
-              {createMutation.isPending ? 'Saving...' : 'Add Account'}
+              {createMutation.isPending
+                ? 'Connecting...'
+                : selectedPlatform === 'MT5'
+                  ? 'Connect MT5 Account'
+                  : 'Add Account'}
             </button>
           </form>
         </div>

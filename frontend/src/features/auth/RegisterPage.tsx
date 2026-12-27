@@ -4,21 +4,29 @@ import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import axios from 'axios'
-import { TrendingUp } from 'lucide-react'
+import { BarChart3, Eye, EyeOff, LockKeyhole, Sparkles, TrendingUp } from 'lucide-react'
+import { firebaseAuth } from '@/features/auth/firebase'
 import { useAuth } from '@/features/auth/AuthContext'
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(120),
   email: z.string().email('Enter a valid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+  confirmPassword: z.string(),
+  terms: z.boolean().refine((value) => value, 'Accept the terms to continue'),
+}).refine((values) => values.password === values.confirmPassword, {
+  message: 'Passwords do not match',
+  path: ['confirmPassword'],
 })
 
 type RegisterFormValues = z.infer<typeof registerSchema>
 
 export function RegisterPage() {
-  const { register: registerUser } = useAuth()
+  const { register: registerUser, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const {
     register,
@@ -31,7 +39,7 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null)
     try {
-      await registerUser(values)
+      await registerUser({ name: values.name, email: values.email, password: values.password })
       navigate('/dashboard', { replace: true })
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -42,78 +50,53 @@ export function RegisterPage() {
     }
   }
 
+  const onGoogleSignIn = async () => {
+    setServerError(null)
+    setIsGoogleSigningIn(true)
+    try {
+      await loginWithGoogle()
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Unable to sign in with Google')
+    } finally {
+      setIsGoogleSigningIn(false)
+    }
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-            <TrendingUp className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold text-white">TradeIQ</h1>
-            <p className="text-xs text-slate-400">Universal AI Trading Journal</p>
-          </div>
+    <main className="auth-shell">
+      <section className="auth-showcase">
+        <div className="auth-brand"><span className="brand-mark"><TrendingUp /></span><span>TradeIQ</span></div>
+        <div className="showcase-copy">
+          <span className="eyebrow"><Sparkles /> AI-POWERED TRADING JOURNAL</span>
+          <h1>Build discipline.<br />Improve every trade.</h1>
+          <p>Connect your accounts, review performance, and turn mistakes into better decisions.</p>
         </div>
-
-        <h2 className="text-lg font-medium text-slate-100">Create your TradeIQ account</h2>
-        <p className="mt-1 text-sm text-slate-400">Start tracking accounts and trades cleanly.</p>
-
-        {serverError && (
-          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-            {serverError}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Full Name</label>
-            <input
-              type="text"
-              {...register('name')}
-              placeholder="Shantanu"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-            />
-            {errors.name && <p className="mt-1 text-xs text-rose-400">{errors.name.message}</p>}
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Email</label>
-            <input
-              type="email"
-              {...register('email')}
-              placeholder="trader@example.com"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-            />
-            {errors.email && <p className="mt-1 text-xs text-rose-400">{errors.email.message}</p>}
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-300">Password</label>
-            <input
-              type="password"
-              {...register('password')}
-              placeholder="At least 8 characters"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-            />
-            {errors.password && <p className="mt-1 text-xs text-rose-400">{errors.password.message}</p>}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
-          >
-            {isSubmitting ? 'Creating account...' : 'Create account'}
+        <div className="feature-list">
+          <span><BarChart3 /> Performance analytics</span><span><LockKeyhole /> Smart journaling</span><span><Sparkles /> AI trading insights</span>
+        </div>
+      </section>
+      <section className="auth-panel">
+        <div className="auth-card">
+          <h2>Create account</h2>
+          <p className="auth-subtitle">Start your trading journal today</p>
+          <button type="button" onClick={onGoogleSignIn} disabled={isGoogleSigningIn || !firebaseAuth} className="google-button">
+            <span className="google-g">G</span>{isGoogleSigningIn ? 'Connecting to Google...' : 'Continue with Google'}
           </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-400">
-          Already registered?{' '}
-          <Link to="/login" className="font-medium text-emerald-400 hover:text-emerald-300">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
+          <div className="auth-divider"><span>OR</span></div>
+          {serverError && <div className="auth-error">{serverError}</div>}
+          <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+            <label>Full name<input type="text" {...register('name')} placeholder="Your name" />{errors.name && <span className="field-error">{errors.name.message}</span>}</label>
+            <label>Email address<input type="email" {...register('email')} placeholder="trader@example.com" />{errors.email && <span className="field-error">{errors.email.message}</span>}</label>
+            <label>Password<div className="password-field"><input type={showPassword ? 'text' : 'password'} {...register('password')} placeholder="At least 8 characters" /><button type="button" onClick={() => setShowPassword((v) => !v)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>{errors.password && <span className="field-error">{errors.password.message}</span>}</label>
+            <label>Confirm password<input type={showPassword ? 'text' : 'password'} {...register('confirmPassword')} placeholder="Repeat password" />{errors.confirmPassword && <span className="field-error">{errors.confirmPassword.message}</span>}</label>
+            <label className="checkbox-label terms-label"><input type="checkbox" {...register('terms')} /><span>I agree to the Terms &amp; Privacy Policy</span></label>
+            {errors.terms && <span className="field-error">{errors.terms.message}</span>}
+            <button type="submit" disabled={isSubmitting} className="primary-button">{isSubmitting ? 'Creating account...' : 'Create account'}</button>
+          </form>
+          <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
+        </div>
+      </section>
+    </main>
   )
 }
