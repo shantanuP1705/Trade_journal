@@ -6,7 +6,7 @@ const navItems = [
   { to: '/accounts', label: 'Accounts', icon: Wallet, enabled: true },
   { to: '/trades', label: 'Trades', icon: LineChart, enabled: true },
   { to: '/journal', label: 'Trading Journal', icon: BookOpen, enabled: false },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3, enabled: false },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3, enabled: true },
   { to: '/strategies', label: 'Strategies', icon: Target, enabled: false },
   { to: '/ai', label: 'AI Trading Analyst', icon: Bot, enabled: false, ai: true },
 ]

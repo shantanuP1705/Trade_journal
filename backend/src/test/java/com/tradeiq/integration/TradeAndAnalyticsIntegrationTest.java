@@ -135,6 +135,32 @@ class TradeAndAnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.data[1].pnl").value(-57))
                 .andExpect(jsonPath("$.data[9].tradeCount").value(1));
 
+        mockMvc.perform(get("/api/v1/analytics/advanced")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .param("from", "2026-07-05")
+                        .param("to", "2026-07-14"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.expectancy").exists())
+                .andExpect(jsonPath("$.data.maxDrawdown").exists());
+
+        mockMvc.perform(get("/api/v1/analytics/sessions")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .param("from", "2026-07-05")
+                        .param("to", "2026-07-14"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/analytics/symbols")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .param("from", "2026-07-05")
+                        .param("to", "2026-07-14"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/analytics/strategies")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .param("from", "2026-07-05")
+                        .param("to", "2026-07-14"))
+                .andExpect(status().isOk());
+
         String otherToken = register("other-" + suffix);
         mockMvc.perform(get("/api/v1/trades")
                         .header("Authorization", "Bearer " + otherToken))

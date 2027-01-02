@@ -90,6 +90,10 @@ export interface Trade {
   swap: number
   netProfit: number
   notes: string | null
+  strategy: string | null
+  mae: number | null
+  mfe: number | null
+  rMultiple: number | null
   createdAt: string
   updatedAt: string
 }
@@ -107,6 +111,10 @@ export interface TradeRequest {
   commission?: number
   swap?: number
   notes?: string
+  strategy?: string
+  mae?: number
+  mfe?: number
+  rMultiple?: number
 }
 
 export interface OverviewResponse {
@@ -121,6 +129,15 @@ export interface OverviewResponse {
   profitFactor: number
   averageWin: number
   averageLoss: number
+  expectancy: number
+  maxDrawdown: number
+  recoveryFactor: number
+  longestWinningStreak: number
+  longestLosingStreak: number
+  averageHoldingTimeHours: number
+  averageMae: number
+  averageMfe: number
+  averageRMultiple: number
 }
 
 export interface EquityCurvePoint {
@@ -132,4 +149,34 @@ export interface DailyPnlPoint {
   date: string
   pnl: number
   tradeCount: number
+}
+
+export interface AdvancedAnalyticsResponse {
+  expectancy: number
+  maxDrawdown: number
+  recoveryFactor: number
+  longestWinningStreak: number
+  longestLosingStreak: number
+  currentWinningStreak: number
+  currentLosingStreak: number
+  averageHoldingTimeHours: number
+  averageMae: number
+  averageMfe: number
+  averageRMultiple: number
+  winRate: number
+  profitFactor: number
+}
+
+export interface AnalyticsBreakdownResponse {
+  key: string
+  totalTrades: number
+  winningTrades: number
+  losingTrades: number
+  breakevenTrades: number
+  winRate: number
+  netProfit: number
+  profitFactor: number
+  expectancy: number
+  maxDrawdown: number
+  averageHoldingTimeHours: number
 }

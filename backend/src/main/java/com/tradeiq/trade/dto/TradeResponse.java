@@ -25,6 +25,10 @@ public record TradeResponse(
         BigDecimal swap,
         BigDecimal netProfit,
         String notes,
+        String strategy,
+        BigDecimal mae,
+        BigDecimal mfe,
+        BigDecimal rMultiple,
         Instant createdAt,
         Instant updatedAt
 ) {

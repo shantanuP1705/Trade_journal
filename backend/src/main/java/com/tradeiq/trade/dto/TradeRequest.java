@@ -44,6 +44,13 @@ public record TradeRequest(
         BigDecimal swap,
 
         @Size(max = 2000, message = "Notes must not exceed 2000 characters")
-        String notes
+        String notes,
+
+        @Size(max = 100, message = "Strategy must not exceed 100 characters")
+        String strategy,
+
+        BigDecimal mae,
+        BigDecimal mfe,
+        BigDecimal rMultiple
 ) {
 }

@@ -2,6 +2,8 @@ package com.tradeiq.trade.service;
 
 import com.tradeiq.account.entity.TradingAccount;
 import com.tradeiq.account.service.AccountService;
+import com.tradeiq.analytics.entity.Strategy;
+import com.tradeiq.analytics.repository.StrategyRepository;
 import com.tradeiq.common.exception.BadRequestException;
 import com.tradeiq.common.exception.ResourceNotFoundException;
 import com.tradeiq.common.response.PagedResponse;
@@ -45,6 +47,7 @@ public class TradeService {
     private final AccountService accountService;
     private final UserService userService;
     private final TradeMapper tradeMapper;
+    private final StrategyRepository strategyRepository;
 
     @Transactional
     public TradeResponse createTrade(Long userId, TradeRequest request) {
@@ -95,6 +98,10 @@ public class TradeService {
         existing.setCommission(validated.commission());
         existing.setSwap(validated.swap());
         existing.setNotes(validated.notes());
+        existing.setMae(request.mae());
+        existing.setMfe(request.mfe());
+        existing.setRMultiple(request.rMultiple());
+        existing.setStrategy(resolveStrategy(userId, request.strategy()));
 
         return tradeMapper.toResponse(tradeRepository.save(existing));
     }
@@ -192,12 +199,26 @@ public class TradeService {
                 validated.swap(),
                 validated.notes()
         );
+        trade.setMae(request.mae());
+        trade.setMfe(request.mfe());
+        trade.setRMultiple(request.rMultiple());
+        trade.setStrategy(resolveStrategy(userId, request.strategy()));
         return tradeMapper.toResponse(tradeRepository.save(trade));
     }
 
     private Trade findOwnedTrade(Long userId, Long tradeId) {
         return tradeRepository.findByIdAndUserId(tradeId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trade not found"));
+    }
+
+    private Strategy resolveStrategy(Long userId, String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        String normalized = name.trim();
+        return strategyRepository.findByUserIdAndNameIgnoreCase(userId, normalized)
+                .orElseGet(() -> strategyRepository.save(new Strategy(
+                        userService.getActiveUserById(userId), normalized, null)));
     }
 
     private static ValidatedTradeFields validateAndNormalize(TradeRequest request) {
@@ -248,7 +269,8 @@ public class TradeService {
 
             return new TradeRequest(
                     accountId, symbol, side, volume, entryPrice, exitPrice,
-                    entryTime, exitTime, profit, commission, swap, notes
+                    entryTime, exitTime, profit, commission, swap, notes,
+                    null, null, null, null
             );
         } catch (RuntimeException ex) {
             throw new BadRequestException("Invalid data at CSV row " + rowNumber + ": " + ex.getMessage());

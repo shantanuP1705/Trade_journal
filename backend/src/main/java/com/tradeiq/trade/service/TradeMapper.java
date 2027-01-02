@@ -29,6 +29,10 @@ public class TradeMapper {
                 trade.getSwap(),
                 trade.calculateNetProfit(),
                 trade.getNotes(),
+                trade.getStrategy() == null ? null : trade.getStrategy().getName(),
+                trade.getMae(),
+                trade.getMfe(),
+                trade.getRMultiple(),
                 trade.getCreatedAt(),
                 trade.getUpdatedAt()
         );

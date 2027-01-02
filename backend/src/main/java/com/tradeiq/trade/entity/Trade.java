@@ -1,6 +1,7 @@
 package com.tradeiq.trade.entity;
 
 import com.tradeiq.account.entity.TradingAccount;
+import com.tradeiq.analytics.entity.Strategy;
 import com.tradeiq.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -86,6 +87,19 @@ public class Trade {
 
     @Column(length = 2000)
     private String notes;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "strategy_id")
+    private Strategy strategy;
+
+    @Column(precision = 19, scale = 4)
+    private BigDecimal mae;
+
+    @Column(precision = 19, scale = 4)
+    private BigDecimal mfe;
+
+    @Column(name = "r_multiple", precision = 19, scale = 6)
+    private BigDecimal rMultiple;
 
     @Column(name = "external_id", length = 160)
     private String externalId;
